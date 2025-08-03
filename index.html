@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>アナログ時計</title>
+  <style>
+    body {
+      background: #fef9f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+.clock-wrapper {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  z-index: 0; /* これで基準に */
+}
+
+    .clock-face {
+  width: 300px;
+  height: 300px;
+  object-fit: cover;
+  z-index: 1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+#clock-face-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width:300px;
+  height: 300px;
+  object-fit: cover;
+  z-index: 2; /* 👈これで前面に出す！ */
+}
+
+  .hand {
+  position: absolute;
+  width: 2px;
+  background: white;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  transform-origin: bottom center; /* ★ ここが重要！ */
+  z-index: 20;
+}
+
+
+    .hour {
+      width: 4px;
+      height:50px;
+      background: #ffffff;
+    }
+
+    .minute {
+      width: 3px;
+      height:70px;
+      background: #ffffff ;
+    }
+
+    .second {
+      width: 2px;
+      height:90px;
+      background: #ffffff;
+    }
+
+    .center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+    }
+    .ghost-hand {
+      position: absolute;
+      top: 60%;            /* 下にずらす（50%より大きいと下） */
+      left: 38%;           /* 左にずらす（50%より小さいと左） */
+      transform: translate(-50%, -50%);
+      width: 100px;
+      opacity: 0;
+      transition: opacity 3s ease-in-out;
+      z-index: 100; 
+      pointer-events: none;     
+}
+
+#noise-gif {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width:300px;
+  height: 300px;
+  z-index: 5; /* 背景の上、針より下にしたければこのくらい */
+  display: none;
+  pointer-events: none;
+}
+
+@keyframes spin-bug {
+  0% {  transform: translate(-50%, -100%) rotate(0deg); }
+  100% {  transform: translate(-50%, -100%) rotate(1080deg) } /* 3回転分 */
+}
+
+.hand.bug {
+  animation: spin-bug 1s linear;
+  transform-origin: bottom center;
+}
+
+.second-hand.bug {
+  animation: spin-bug 1s linear;
+  transform-origin: bottom center;
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="clock-wrapper">
+  <!-- 時計盤面 -->
+  <img id="clock-face-image" class="clock-face" src="clock-face.png">
+  <!-- 時計の針 -->
+  <div class="hand hour" id="hour"></div>
+  <div class="hand minute" id="minute"></div>
+  <div class="hand second" id="second"></div>
+  <div id="clock-face"></div>
+
+  <!-- 手形（普段は非表示にして、特定タイミングで表示） -->
+  <img src="hand.gif" class="ghost-hand" id="ghost-hand" alt="手形" />
+  <img id="noise-gif" src="noise.gif" style="display: none;" />
+  <!-- 中心点 -->
+  <div class="center"></div>
+  
+  <script>
+    const hourHand = document.getElementById('hour');
+const minuteHand = document.getElementById('minute');
+const secondHand = document.getElementById('second');
+
+function updateClock() {
+  const now = new Date();
+  const second = now.getSeconds();
+  const minute = now.getMinutes();
+  const hour = now.getHours() % 12;
+
+  const secondDeg = second * 6;
+  const minuteDeg = minute * 6 + second * 0.1;
+  const hourDeg = hour * 30 + minute * 0.5;
+
+  secondHand.style.transform = `translate(-50%, -100%) rotate(${secondDeg}deg)`;
+  minuteHand.style.transform = `translate(-50%, -100%) rotate(${minuteDeg}deg)`;
+  hourHand.style.transform = `translate(-50%, -100%) rotate(${hourDeg}deg)`;
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+  </script>
+  <script>
+function showGhostHand() {
+  const hand = document.querySelector('.ghost-hand');
+  hand.style.opacity = 1;
+
+  setTimeout(() => {
+    hand.style.opacity = 0;  // ← 徐々に消える
+  }, 2500); // 表示してから2.5秒後にフェードアウト開始
+}
+
+
+function triggerGhostHandRandomly() {
+  const now = new Date();
+  const hour = now.getHours();
+
+  const chance = Math.random(); // ← これが必要！！
+
+  if (hour !== 2 && chance < 0.05) {
+    showGhostHand();
+  }
+}
+
+
+// 毎分チェック（60秒）
+setInterval(triggerGhostHandRandomly, 60000);
+
+
+
+function checkUshimitsuTime() {
+  const now = new Date();
+  const hour = now.getHours();
+  const minutes = now.getMinutes();
+
+  if (hour === 2 && minutes >= 0 && minutes < 30) {
+    document.body.classList.add('ushimitsu');
+  } else {
+    document.body.classList.remove('ushimitsu');
+  }
+}
+function triggerNeedleBug() {
+  const secondHand = document.querySelector('.hand.second');
+  secondHand.classList.add('bug');
+
+  setTimeout(() => {
+    secondHand.classList.remove('bug');
+  }, 1000);
+}
+
+
+
+setInterval(checkUshimitsuTime, 10000); // 10秒ごとに確認
+
+function randomClockGlitch() {
+  const chance = Math.random();
+  if (chance < 0.03) { // 約3％の確率でバグ発生
+    triggerNeedleBug();
+  }
+}
+setInterval(randomClockGlitch, 60000); // 1分に1回チェック
+
+function checkUshimitsuTime() {
+  const now = new Date();
+  const hour = now.getHours();
+  const minutes = now.getMinutes();
+
+  if (hour === 2 && minutes >= 0 && minutes < 30) {
+    document.body.classList.add('ushimitsu');
+  } else {
+    document.body.classList.remove('ushimitsu');
+  }
+}
+setInterval(checkUshimitsuTime, 10000); // 10秒ごとに確認
+
+function triggerNeedleBug() {
+  const secondHand = document.querySelector('.hand.second');
+  secondHand.classList.add('bug');
+
+  setTimeout(() => {
+    secondHand.classList.remove('bug');
+  }, 1000);
+}
+
+function randomClockGlitch() {
+  const chance = Math.random();
+  if (chance < 0.03) { // 約3％の確率でバグ発生
+    triggerNeedleBug();
+  }
+}
+setInterval(randomClockGlitch, 60000); // 1分ごとにチェック
+
+// ✅ グローバル変数（宣言漏れ修正）
+let lastNoiseTime = Date.now();
+let lastSpecialChange = Date.now();
+let isInSpecialEffectMode = false;
+
+// ✅ 丑三つ時判定
+function isUshimitsuTime(date) {
+  const hour = date.getHours();
+  const minute = date.getMinutes();
+  return hour === 2 && minute < 30; // 2:00〜2:29まで
+}
+
+// ✅ ノイズ表示関数
+function triggerNoiseEffect() {
+  const now = new Date();
+  const clockGif = document.getElementById("noise-gif");
+  const isUshi = isUshimitsuTime(now);
+
+  const elapsed = (Date.now() - lastNoiseTime) / 1000;
+
+  const intervalMin = isUshi ? 60 : 180;
+  const intervalMax = isUshi ? 1800 : 3600;
+  const randomInterval = Math.floor(Math.random() * (intervalMax - intervalMin + 1)) + intervalMin;
+
+  console.log(`🌀 Noise check: 経過${elapsed}s / 閾値${randomInterval}s / 丑三つ時: ${isUshi}`);;
+
+  if (elapsed > randomInterval) {
+    lastNoiseTime = Date.now();
+    clockGif.style.display = "block";
+
+    setTimeout(() => {
+      clockGif.style.display = "none";
+    }, 10000);
+  }
+}
+
+// ✅ スペシャル演出関数
+function triggerSpecialEffect() {
+  const now = new Date();
+  const minutes = now.getMinutes();
+  const clockImage = document.getElementById('clock-face-image');
+  const clockFace = document.getElementById('clock-face');
+
+  if (isUshimitsuTime(now)) {
+    const elapsed = (Date.now() - lastSpecialChange) / 1000;
+    console.log(`🌑 Special check: 経過${elapsed}s`);
+
+    if (elapsed > 480) {  // 本番では00（分）
+      lastSpecialChange = Date.now();
+      isInSpecialEffectMode = true;
+      let state = 0;
+
+      // 🌀 表示切り替え用：special.gif（盤面）
+      clockImage.src = `special.gif?${Date.now()}`; // ← 強制再読込！
+
+      // 20秒表示（GIFが長いので）
+      setTimeout(() => {
+        clockImage.src = 'clock-face.png';
+      }, 20000); // ← GIFの長さに合わせて
+
+      // 背景切り替えアニメ（うしろで交互に切り替え）
+      const switchBackground = () => {
+        if (!isUshimitsuTime(new Date())) {
+          clockFace.style.backgroundImage = "url('clock-face.png')";
+          isInSpecialEffectMode = false;
+          return;
+        }
+
+        if (state % 2 === 0) {
+          clockFace.style.backgroundImage = `url('special.gif?${Date.now()}')`;
+          setTimeout(switchBackground, 3000);
+        } else {
+          clockFace.style.backgroundImage = "url('clock-face.png')";
+          setTimeout(switchBackground, 20000); // 長めに保つ
+        }
+
+        state++;
+      };
+
+      console.log("🎉 Special演出スタート！");
+      switchBackground();
+    }
+  } else {
+    // 通常時ノイズ（スペシャル状態じゃないときのみ）
+    if (!isInSpecialEffectMode) {
+      clockFace.style.backgroundImage = `url('noise.gif?${Date.now()}')`;
+    }
+  }
+}
+
+
+
+
+// ✅ 定期実行
+setInterval(triggerNoiseEffect, 10000);     // ノイズチェック：10秒おき
+setInterval(triggerSpecialEffect, 10000);   // スペシャルチェック：10秒おき
+
+
+</script>
+
+</body>
+</html>
